@@ -1,0 +1,4 @@
+interface:
+  display_name: "Commit Session Topic"
+  short_description: "Verify, repair, and commit this topic across Pager repositories"
+  default_prompt: "Use $commit-session-topic to complete acceptance checks and in-scope repairs, then commit only this topic across the Pager plan, backend, and frontend repositories, optionally on a specified branch."

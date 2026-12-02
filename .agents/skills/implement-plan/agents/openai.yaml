@@ -1,0 +1,4 @@
+interface:
+  display_name: "Implement Plan"
+  short_description: "Implement a selected Pager plan across linked repositories"
+  default_prompt: "Use $implement-plan to implement the selected Pager plan, preserving unrelated work and reporting verification boundaries."
