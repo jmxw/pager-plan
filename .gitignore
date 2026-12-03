@@ -3,4 +3,7 @@
 /site
 /.venv
 /.plantuml-cache
-.claude/
+.claude/*
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/write-plan

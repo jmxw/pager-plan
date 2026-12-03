@@ -1,0 +1,3 @@
+interface:
+  display_name: "Write Plan (Pager)"
+  short_description: "Draft Pager plans grounded in backend and frontend source"
