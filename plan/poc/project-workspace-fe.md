@@ -2,11 +2,11 @@
 
 ## Status and target
 
-Planning only, 2026-12-03. Alternative B from the revised design discussion was selected by the user. The explicit destination is `plan/poc/`; no release is allocated. No implementation, independent readiness review, authenticated acceptance, commit or deployment is claimed.
+Implementation authorized on 2026-12-03 after the Copilot review; this section records the original planning baseline. Alternative B from the revised design discussion was selected by the user. The explicit destination is `plan/poc/`; no release is allocated. Local implementation and verification are recorded below. Copilot review corrections are recorded at the end; authenticated production acceptance, commits and deployment are not claimed.
 
 The selected design uses one medium-width left sidebar with inline icons and short labels, grouped flyouts, and a master/detail article library. It replaces the earlier recommendation of direct, flat project links. The four-character label `文章列表` remains explicit inside the content flyout; it must not become an ambiguous abbreviation.
 
-The existing [home workbench POC](home-workbench-fe.md) and its uncommitted implementation are preserved. The [editor and operation reliability POC](editor-operation-reliability-fe.md) owns draft safety, mutation serialization, permission-aligned editor behavior and list request consistency. Those contracts must be integrated rather than reimplemented under a competing mechanism.
+The existing [home workbench POC](home-workbench-fe.md) and its existing implementation are preserved. The [editor and operation reliability POC](editor-operation-reliability-fe.md) owns draft safety, mutation serialization, permission-aligned editor behavior and list request consistency. Those contracts must be integrated rather than reimplemented under a competing mechanism.
 
 ## Goal and boundaries
 
@@ -308,7 +308,7 @@ All paths below are relative to the frontend checkout. New names are proposed, n
 | `public/platform-config.json` | Vertical layout and hidden visible tags defaults; preserve theme choice. |
 | `src/router/modules/project.ts`, `types/router.d.ts` if required | Publish/settings routes and typed workspace ownership metadata; no duplicate management routes. |
 | `src/views/project/project.vue`, existing `componets/ProjectInformation.vue`, `componets/ProjectFunctions.vue` | Overview redesign and extraction of reused setup/publish/settings panels. |
-| `src/views/project/publish.vue`, `src/views/project/settings.vue` (new) | Permission-gated route wrappers around extracted panels. |
+| `src/views/project/project.vue` (shared route component) | Overview/publish/settings route modes consume the same context and extracted panels; separate wrapper files are unnecessary. |
 | `src/views/article/articles.vue`, `src/views/article/components/ArticlePreview.vue` (new) | Unified toolbar, title-first rows, one selected-detail request and responsive master/detail view. |
 | `src/views/article/article.vue` | Header save, body/metadata layout; consume reliability behaviors. |
 | `src/views/article/articleList.vue`, template directory/editor, navigation detail | Minimal context publication/navigation integration only; preserve body design and unrelated logic. |
@@ -329,12 +329,65 @@ Shared routing/locale/layout files already contain unrelated edits. Apply scoped
 9. Exercise project-to-articles-to-editor-to-back; browser refresh/direct article URLs; template/navigation deep links; account/permission changes; failed preview; deleting the selected row; and switching projects during pending reads. No previous project's actions may remain attached to an unresolved resource.
 10. Confirm no eager per-row detail reads, no new home users/key reads, no secret display, no duplicate publish submission, no production publish action and no new backend authorization capability. Real-role authenticated read-only acceptance remains distinct from fixtures; production completion/human acceptance must be recorded separately if later performed.
 
-No application checks have been executed during this planning task. The selected SVG was already rasterized and visually inspected. Plan validation consists of source/path/link checks, Chinese-copy review and scoped diff review.
+At the original planning stage, no application checks had been executed. The selected SVG was already rasterized and visually inspected. Plan validation consists of source/path/link checks, Chinese-copy review and scoped diff review.
 
 ## Rollout, rollback and remaining boundaries
 
-Ship as a frontend workspace POC after local acceptance, preserving the separately implemented home cards. No release-index entry is required because `plan/poc/` has no index. No formal independent review was requested.
+Ship as a frontend workspace POC after local acceptance, preserving the separately implemented home cards. No release-index entry is required because `plan/poc/` has no index. GitHub Copilot returned Revise; the corrections below supersede the ambiguous original wording.
 
 Rollback restores the prior frame/routes and the scoped layout preference migration; there is no database migration. Avoid clearing unrelated local preferences, editor content or auth data. Existing route URLs remain valid; new publish/settings bookmarks need a safe project-overview redirect if those routes are later removed.
 
 No material design decision remains open for this frontend scope. Known limitations are explicit: arbitrary article deep links cannot resolve their project after refresh with the current DTO; publication submission cannot establish final environment completion; reliability-dependent behavior requires the companion work. Extending any of these contracts requires separately scoped work, not invented client certainty.
+
+
+## Copilot review corrections and implementation contract
+
+- The shell enforces vertical layout in both reactive storage and appStore, `hideTabs=true`, expanded desktop sidebar and cleared `isClickCollapse`. Content/header offsets are explicitly 48px; resize never restores a cached horizontal/mix choice or icon-only desktop mode. The hidden LayTag remains mounted to preserve its cache/registration lifecycle; route leave guards protect navigation. Only its visual strip is suppressed. Settings exposed by the workspace cannot change layout, sidebar width or tag visibility.
+- A single shared `useProjectContext` owns project detail, in-flight deduplication, generations and refresh. Overview, publish and settings consume its same project ref. Successful submission refreshes it, reset clears stale roots before refresh, deletion clears the project and related associations before returning home. New routes declare ALL_ROLES plus their exact PROJECT_DEPLOY / PROJECT_WRITE permission. Existing development route roles remain DEV_ROLES.
+- Sidebar links use ordinary router navigation and existing per-editor route guards. User-initiated logout runs `withUnsavedPreflight` for all registered dirty keys before calling the existing server logout or clearing credentials; forced authentication expiry remains existing behavior. No duplicate registry is introduced.
+- Behavioral tests live at `tests/project-workspace.test.mjs` and run with `node --test tests/project-workspace.test.mjs`; existing regression checks run with `node --test tests/home-workbench.test.mjs tests/editor-reliability.test.mjs tests/pager-navigation.test.mjs`. Use the existing Node/Vite SSR test technique for composables. Explicit non-fixing validation is `pnpm exec eslint <changed source files> --max-warnings 0` and `pnpm exec stylelint <changed Vue/style files>`, followed by `pnpm typecheck` and `pnpm build:staging`. Required automated cases cover navigation permission predicates, unknown article context, identity invalidation, latest-response ownership, request deduplication and layout migration.
+- Implementation baseline was refreshed: frontend HEAD `10dccff`, plan HEAD `0d18866`; both working trees were clean at implementation start. Home/reliability changes are now committed baseline and will be reused without rewriting their history. No API/schema changes or backend service restart are needed for this frontend-only work.
+
+
+## Local implementation and verification — 2026-12-03
+
+Implemented on frontend `develop`, with plan updates on `master`, without switching branches. Backend and reference documentation remain unchanged. No schema/client generation, backend restart, remote writes, commits, pushes or deployment were performed. Home and reliability code were reused from the clean committed baseline identified above.
+
+The workspace now provides the 128px left sidebar, short grouped labels, local bundled outline icons, hover/click/keyboard flyouts, bottom management/account controls and the mobile drawer. Vertical layout, hidden tabs and expanded desktop state are enforced for old preferences while theme/language are retained. The old navbar/settings components remain available as source but are not mounted by this frame; only compatible account utilities are exposed. Hidden LayTag remains mounted, while content/header offsets and sticky-editor scrolling are handled by the new frame.
+
+Project overview, publish and settings use the existing `project.vue` as a shared route component rather than introducing duplicate wrappers. `useProjectContext` and `utils/projectContext.ts` own project reads, deduplication, request generations, identity versions and the shared operation lock. Late publications from detail views or destructive operations cannot restore a previous account/project context. Project reset/deletion clears relevant article associations and stale roots. The existing STAGING submission and template-error dialog are retained; error-template links require PROJECT_DEV.
+
+The article library uses server pagination and one selected detail request through `useSelectedRead`; obsolete preview results are discarded. Preview is plain text, with no insertion of untrusted HTML. The editor has a sticky action header, a body card and metadata card, retains the full Quill toolbar, and reuses existing dirty snapshots, cover-only refresh and permission checks. User-initiated account logout runs the shared all-draft preflight before invoking server logout or clearing credentials.
+
+Verification evidence:
+
+- `pnpm typecheck` passed.
+- Scoped non-fixing ESLint and stylelint passed after repairing the initially reported formatting findings. An initial Sass build failure caused by an incorrectly positioned `@use` was fixed; the final staging build passed.
+- `node --test tests/project-workspace.test.mjs tests/home-workbench.test.mjs tests/editor-reliability.test.mjs tests/pager-navigation.test.mjs` passed all 26 checks. New tests cover permission any-of groups, missing roots, route ownership, stored-layout migration, duplicate and stale project reads, unknown article context, identity invalidation, late deletion, selected-preview races and all-draft logout preflight.
+- Browser validation used only a synthetic local API at loopback port 19191 and a local Vite process at 19190. Observed home preservation; project overview; content flyout and keyboard entry; article list/preview/editor navigation; retained project context; sidebar leave confirmation and cancellation preserving input; successful article save; direct article refresh showing unknown-project fallback; separate publish/settings pages; STAGING submission feedback; both light/dark rendering; and the 720px drawer with Escape dismissal. A 1440px desktop override was also exercised and reset afterward.
+- Local fixture logs recorded article saves and one STAGING submission only against that disposable fixture. No deployed backend, OSS/CDN or production behavior was exercised. Local processes were stopped after verification.
+
+Remaining acceptance boundaries: real-role authenticated behavior, the full role/state/locale matrix, cover upload within the new layout, reset/delete against actual data, and production completion remain unverified. These are not inferred from unit tests, local fixture responses or compilation. Arbitrary refreshed article links still intentionally use unknown-project fallback because the existing DTO has no project ID.
+
+
+## Review repair contract — 2026-12-03
+
+Two integration defects from the post-implementation UI review are included in this scope:
+
+1. Breadcrumb titles must use the shared `transformI18n` function from `src/plugins/i18n.ts` for every route title, including `onboarding.title`; do not maintain a prefix allowlist. Existing literal titles must remain readable and language changes must update translated titles.
+2. Flyout delayed closing must check the current active element when the 180ms timer fires. Keep the panel open while focus remains in either the trigger or panel, including when the pointer leaves after keyboard focus entered. Once both pointer and focus leave, close normally; explicit Escape, outside click and successful navigation retain their current dismissal behavior.
+
+Repair order: update this contract, then change the layout title binding and flyout close policy. Add focused regression coverage for trigger focus, descendant focus, outside focus and focus moving during the delay. Re-run frontend type checking, non-fixing ESLint, focused stylelint, all Node tests with `--experimental-vm-modules`, and staging compilation. Preserve earlier local acceptance evidence and its real-data/production limitations. Commit and push the coherent UI work only under the user's explicit authorization; pushing is not deployment or production acceptance.
+
+
+### Review repair verification and publication
+
+Both review repairs were implemented on frontend `develop` on 2026-12-03. Breadcrumbs now use the existing shared translator for all title namespaces and literals. The actual flyout delayed callback checks active focus before closing. Regression tests cover trigger/descendant/outside/null focus and moving focus during the delay.
+
+Frontend type checking, whole-source/build ESLint, staging compilation and all 76 Node tests passed (`node --experimental-vm-modules --test tests/*.test.mjs`). Backend offline domain/CMS verification passed with unchanged compile/test tasks up-to-date; CMS has no test sources. No backend changes were needed for these two repairs. The earlier Gradle attempt was blocked by sandbox cache locking; the authorized offline retry passed. All prior fixture/browser evidence and explicitly unverified real-role/production boundaries remain as recorded above. These repairs were verified locally by static/type/build and executable regression tests, without claiming new browser acceptance.
+
+The user explicitly authorized committing and pushing all related UI work across the plan and implementation repositories. Current branches are preserved (plan `master`, frontend/backend `develop`); pushing does not deploy the application.
+
+The final expanded Stylelint check found 44 formatting-only findings in pending UI components; these were corrected before commit. The newly selected [core UI consolidation POC](core-workspace-ui-fe.md) is included as a related design artifact; its additional acceptance scope is not claimed complete by these two repairs.
+
+Frontend commit `a82f35d` contains the remaining related UI implementation and both review repairs. Normal pre-commit Prettier/ESLint/Stylelint hooks passed; post-hook verification is run before push. The backend worktree has no new changes; its existing related commit `e09506c` is included in the requested push.
